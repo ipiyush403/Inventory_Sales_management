@@ -1,0 +1,203 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · {{ store_name }}{% endblock %}
+{% block page_title %}Store Dashboard{% endblock %}
+{% block page_subtitle %}{{ period_label }}{% endblock %}
+
+{% block head_extra %}
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" defer></script>
+{% endblock %}
+
+{% block topbar_actions %}
+  <div class="btn-group" role="group" aria-label="Chart metric toggle">
+    <button type="button" class="btn active" data-metric-toggle="revenue">Revenue</button>
+    <button type="button" class="btn" data-metric-toggle="quantity">Quantity</button>
+  </div>
+  <a href="{{ url_for('billing.pos') }}" class="btn btn-primary">+ New Bill</a>
+{% endblock %}
+
+{% block content %}
+<div class="kpi-grid">
+  <div class="kpi-card accent-green">
+    <div class="kpi-label">Today's Revenue</div>
+    <div class="kpi-value">{{ today_revenue|currency }}</div>
+    <div class="kpi-note">{{ today_bills }} bill(s) generated today</div>
+  </div>
+  <div class="kpi-card accent-green">
+    <div class="kpi-label">30-Day Revenue</div>
+    <div class="kpi-value">{{ analytics.kpis.total_revenue|currency }}</div>
+    <div class="kpi-note">{{ analytics.kpis.total_bills|num }} bills · {{ analytics.kpis.total_units_sold|num }} units</div>
+  </div>
+  <div class="kpi-card accent-teal">
+    <div class="kpi-label">Average Bill Value</div>
+    <div class="kpi-value">{{ analytics.kpis.avg_bill_value|currency }}</div>
+    <div class="kpi-note">Stock turnover: <strong>{{ analytics.kpis.stock_turnover }}×</strong></div>
+  </div>
+  <div class="kpi-card accent-blue">
+    <div class="kpi-label">Top Category</div>
+    <div class="kpi-value">{{ analytics.kpis.top_category_share }}%</div>
+    <div class="kpi-note">{{ analytics.kpis.top_category_name }}</div>
+  </div>
+  <div class="kpi-card accent-amber">
+    <div class="kpi-label">Low-Stock Items</div>
+    <div class="kpi-value">{{ analytics.kpis.low_stock_count }}</div>
+    <div class="kpi-note">{{ analytics.kpis.out_of_stock_count }} out of stock</div>
+  </div>
+  <div class="kpi-card accent-red">
+    <div class="kpi-label">Near Expiry (≤{{ expiry_alert_days }}d)</div>
+    <div class="kpi-value">{{ analytics.kpis.expiring_count }}</div>
+    <div class="kpi-note">{{ analytics.kpis.total_products }} total SKUs tracked</div>
+  </div>
+</div>
+
+<div class="grid-2-1">
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Daily Sales &amp; 7-Day Forecast</h2>
+        <div class="card-sub">30-day actual performance with moving-average projection</div>
+      </div>
+      <a href="{{ url_for('reports.index') }}" class="btn btn-secondary btn-sm">Full Reports →</a>
+    </div>
+    <div id="chart-daily" class="chart-box" data-include-forecast="true"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Category Sales Share</h2>
+        <div class="card-sub">30-day revenue / unit contribution</div>
+      </div>
+    </div>
+    <div id="chart-category" class="chart-box"></div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">⚠️ Low-Stock Reorder Alerts</h2>
+      <a href="{{ url_for('products.list_products', status='reorder') }}" class="btn btn-secondary btn-sm">View All</a>
+    </div>
+    <div class="table-wrap">
+      {% if analytics.low_stock %}
+      <table>
+        <thead>
+          <tr>
+            <th>Product</th>
+            <th class="num">In Stock</th>
+            <th class="num">Reorder At</th>
+            <th>Supplier</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in analytics.low_stock[:6] %}
+          <tr>
+            <td>
+              <div style="font-weight:600;">{{ p.name }}</div>
+              <div class="text-soft text-sm">{{ p.category }}</div>
+            </td>
+            <td class="num">
+              <span class="badge {% if p.stock_qty == 0 %}badge-red{% else %}badge-amber{% endif %}">
+                {{ p.stock_qty }} {{ p.unit }}
+              </span>
+            </td>
+            <td class="num">{{ p.reorder_level }}</td>
+            <td class="text-soft text-sm">{{ p.supplier_name or '—' }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+        <div class="empty-state">All products are comfortably above reorder levels.</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">⏳ Near-Expiry Alerts (≤ {{ expiry_alert_days }} days)</h2>
+      <a href="{{ url_for('products.list_products', status='expiring') }}" class="btn btn-secondary btn-sm">View All</a>
+    </div>
+    <div class="table-wrap">
+      {% if analytics.expiring %}
+      <table>
+        <thead>
+          <tr>
+            <th>Product</th>
+            <th>Expiry Date</th>
+            <th class="num">Status</th>
+            <th class="num">Qty</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in analytics.expiring[:6] %}
+          <tr>
+            <td>
+              <div style="font-weight:600;">{{ p.name }}</div>
+              <div class="text-soft text-sm">{{ p.category }}</div>
+            </td>
+            <td class="font-mono text-sm">{{ p.expiry_date }}</td>
+            <td class="num">
+              {% if p.is_expired %}
+                <span class="badge badge-red">Expired</span>
+              {% else %}
+                <span class="badge badge-amber">{{ p.days_to_expiry }}d left</span>
+              {% endif %}
+            </td>
+            <td class="num">{{ p.stock_qty }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+        <div class="empty-state">No products expiring within the next {{ expiry_alert_days }} days.</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">Recent Bills</h2>
+    <a href="{{ url_for('billing.history') }}" class="btn btn-secondary btn-sm">All Sales History</a>
+  </div>
+  <div class="table-wrap">
+    {% if recent_sales %}
+    <table>
+      <thead>
+        <tr>
+          <th>Invoice</th>
+          <th>Date &amp; Time</th>
+          <th>Cashier</th>
+          <th>Payment</th>
+          <th class="num">Items</th>
+          <th class="num">Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in recent_sales %}
+        <tr>
+          <td><a href="{{ url_for('billing.view_invoice', sale_id=s.sale_id) }}" class="font-mono" style="font-weight:600;">{{ s.invoice_no }}</a></td>
+          <td class="text-soft text-sm">{{ s.sale_date }} · {{ s.sale_time }}</td>
+          <td>{{ s.cashier_name or s.username }}</td>
+          <td><span class="badge badge-gray">{{ s.payment_method }}</span></td>
+          <td class="num">{{ s.items_count }}</td>
+          <td class="num" style="font-weight:700;">{{ s.total_amount|currency }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+      <div class="empty-state">No sales recorded yet. Create your first bill in POS!</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  window.ANALYTICS_CHARTS = {{ analytics.charts_json|safe }};
+  window.APP_CURRENCY = {{ currency_symbol|tojson }};
+</script>
+<script src="{{ url_for('static', filename='js/reports.js') }}" defer></script>
+{% endblock %}

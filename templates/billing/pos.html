@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block title %}New Bill (POS) · {{ store_name }}{% endblock %}
+{% block page_title %}Billing Point of Sale{% endblock %}
+{% block page_subtitle %}Scan barcodes or click items to build a multi-item bill with automatic stock deduction{% endblock %}
+
+{% block topbar_actions %}
+  <a href="{{ url_for('billing.history') }}" class="btn btn-secondary">Sales History</a>
+{% endblock %}
+
+{% block content %}
+<div class="pos-layout">
+  <!-- Product catalog panel -->
+  <div class="card">
+    <div class="flex gap-2 mb-3" style="flex-wrap:wrap;align-items:flex-end;">
+      <div class="form-group" style="flex:1;min-width:190px;">
+        <label for="barcode-input">Barcode / SKU Quick Scan (press Enter)</label>
+        <div class="flex gap-2">
+          <input id="barcode-input" type="text" placeholder="e.g. GL-101" autocomplete="off" />
+          <button type="button" id="barcode-add-btn" class="btn btn-secondary">Add</button>
+        </div>
+        <div id="barcode-msg" class="text-sm" style="min-height:18px;font-weight:500;"></div>
+      </div>
+    </div>
+
+    <div class="filter-bar" style="margin-bottom:14px;">
+      <div class="form-group grow">
+        <label for="pos-search">Search products</label>
+        <input id="pos-search" type="search" placeholder="Search by name, SKU, or category..." />
+      </div>
+      <div class="form-group">
+        <label for="pos-category">Category</label>
+        <select id="pos-category">
+          <option value="">All Categories</option>
+          {% for c in categories %}
+            <option value="{{ c }}">{{ c }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+
+    <div class="pos-catalog-grid">
+      {% for p in products %}
+        <button type="button"
+                class="product-tile {% if p.stock_qty <= 0 %}out-of-stock{% endif %}"
+                data-id="{{ p.product_id }}"
+                data-name="{{ p.name }}"
+                data-sku="{{ p.sku or '' }}"
+                data-category="{{ p.category }}"
+                {% if p.stock_qty <= 0 %}disabled{% endif %}>
+          <div class="tile-name">{{ p.name }}</div>
+          <div class="tile-meta">
+            {{ p.category }}{% if p.sku %} · <span class="font-mono">{{ p.sku }}</span>{% endif %}
+          </div>
+          <div class="tile-footer">
+            <span class="tile-price">{{ p.unit_price|currency }}<span class="text-soft text-sm" style="font-weight:400;">/{{ p.unit }}</span></span>
+            {% if p.stock_qty == 0 %}
+              <span class="badge badge-red">Out</span>
+            {% elif p.stock_qty <= p.reorder_level %}
+              <span class="badge badge-amber">{{ p.stock_qty }} left</span>
+            {% else %}
+              <span class="badge badge-green">{{ p.stock_qty }}</span>
+            {% endif %}
+          </div>
+        </button>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Cart / Bill panel -->
+  <div class="card cart-panel">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Current Bill</h2>
+        <div class="card-sub"><span id="cart-items-count">0</span> unit(s) selected</div>
+      </div>
+      <button type="button" id="clear-cart-btn" class="btn btn-secondary btn-sm">Clear</button>
+    </div>
+
+    <div id="pos-error" class="alert alert-danger mb-3" style="display:none;"></div>
+
+    <form id="pos-form" method="post" action="{{ url_for('billing.pos') }}">
+      <input type="hidden" name="cart_json" id="cart-json" value="[]" />
+
+      <div class="table-wrap" style="max-height:310px;overflow-y:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th>Qty</th>
+              <th class="num">Total</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="cart-body">
+            <tr><td colspan="4" class="empty-state text-sm">No items yet.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="form-grid mt-3">
+        <div class="form-group">
+          <label for="discount-input">Discount (%)</label>
+          <input id="discount-input" name="discount_percent" type="number" step="0.5" min="0" max="100" value="0" />
+        </div>
+        <div class="form-group">
+          <label for="payment_method">Payment Method</label>
+          <select id="payment_method" name="payment_method">
+            {% for m in payment_methods %}
+              <option value="{{ m }}">{{ m }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="cart-summary">
+        <div class="summary-row">
+          <span class="text-muted">Subtotal</span>
+          <span id="cart-subtotal">{{ 0|currency }}</span>
+        </div>
+        <div class="summary-row">
+          <span class="text-muted">Discount</span>
+          <span id="cart-discount-amt" style="color:#b91c1c;">-{{ 0|currency }}</span>
+        </div>
+        <div class="summary-row total">
+          <span>Grand Total</span>
+          <span id="cart-total">{{ 0|currency }}</span>
+        </div>
+      </div>
+
+      <button type="submit" id="checkout-btn" class="btn btn-primary btn-lg mt-3" style="width:100%;" disabled>
+        Generate Bill &amp; Deduct Stock
+      </button>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  window.POS_PRODUCTS = {{ products_json|safe }};
+  window.POS_CURRENCY = {{ currency_symbol|tojson }};
+</script>
+<script src="{{ url_for('static', filename='js/billing.js') }}" defer></script>
+{% endblock %}

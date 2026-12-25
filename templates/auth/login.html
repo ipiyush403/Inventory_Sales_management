@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign In · {{ store_name }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body class="login-page">
+  <div class="login-card">
+    <div class="flex items-center gap-3 mb-4">
+      <div class="brand-mark" style="width:44px;height:44px;font-size:20px;">G</div>
+      <div>
+        <div style="font-size:20px;font-weight:800;letter-spacing:-0.02em;color:#0f291c;">GreenLeaf Grocers</div>
+        <div class="text-soft text-sm">Inventory &amp; Sales Management System</div>
+      </div>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flash-stack">
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category }}">{{ message }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <form method="post" action="{{ url_for('auth.login') }}" class="flex" style="flex-direction:column;gap:14px;">
+      <div class="form-group">
+        <label for="username">Username</label>
+        <input id="username" name="username" type="text" value="{{ username }}" placeholder="e.g. admin" required autofocus />
+      </div>
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" placeholder="Enter your password" required />
+      </div>
+      <button type="submit" class="btn btn-primary btn-lg mt-2" style="width:100%;">Sign In</button>
+    </form>
+
+    <div class="demo-creds">
+      <div style="font-weight:700;color:#14532d;margin-bottom:6px;">Demo Accounts (after running seed_data.py)</div>
+      <div class="flex justify-between mb-1">
+        <span>Admin (full access)</span>
+        <span><code>admin</code> / <code>admin123</code></span>
+      </div>
+      <div class="flex justify-between">
+        <span>Cashier (billing only)</span>
+        <span><code>cashier</code> / <code>cashier123</code></span>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Staff Accounts · {{ store_name }}{% endblock %}
+{% block page_title %}Staff Accounts{% endblock %}
+{% block page_subtitle %}Manage admin and cashier login credentials{% endblock %}
+
+{% block content %}
+<div class="grid-2-1">
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Registered Users ({{ users|length }})</h2>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Full Name</th>
+            <th>Username</th>
+            <th>Role</th>
+            <th>Created</th>
+            <th class="num">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for u in users %}
+          <tr>
+            <td class="text-soft">#{{ u.user_id }}</td>
+            <td style="font-weight:600;">{{ u.full_name }}</td>
+            <td class="font-mono">{{ u.username }}</td>
+            <td>
+              <span class="badge {% if u.role == 'admin' %}badge-green{% else %}badge-blue{% endif %}">
+                {{ u.role|capitalize }}
+              </span>
+            </td>
+            <td class="text-soft text-sm">{{ u.created_at[:10] }}</td>
+            <td class="num">
+              {% if u.username != current_username %}
+                <form method="post" onsubmit="return confirm('Delete user {{ u.username }}?');" style="display:inline;">
+                  <input type="hidden" name="action" value="delete" />
+                  <input type="hidden" name="user_id" value="{{ u.user_id }}" />
+                  <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                </form>
+              {% else %}
+                <span class="text-soft text-sm">Current</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Add New Staff Account</h2>
+    </div>
+    <form method="post" class="flex" style="flex-direction:column;gap:12px;">
+      <input type="hidden" name="action" value="create" />
+      <div class="form-group">
+        <label for="full_name">Full Name</label>
+        <input id="full_name" name="full_name" type="text" placeholder="e.g. Rohan Sharma" required />
+      </div>
+      <div class="form-group">
+        <label for="username">Username</label>
+        <input id="username" name="username" type="text" placeholder="e.g. rohan" required />
+      </div>
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" placeholder="Min. 4 characters" required />
+      </div>
+      <div class="form-group">
+        <label for="role">Role</label>
+        <select id="role" name="role">
+          {% for r in roles %}
+            <option value="{{ r }}">{{ r|capitalize }}{% if r == 'cashier' %} (Billing only){% else %} (Full access){% endif %}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button type="submit" class="btn btn-primary mt-2">Create Account</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

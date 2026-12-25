@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}Invoice {{ sale.invoice_no }} · {{ store_name }}{% endblock %}
+{% block page_title %}Invoice {{ sale.invoice_no }}{% endblock %}
+{% block page_subtitle %}Generated on {{ sale.sale_date }} at {{ sale.sale_time }}{% endblock %}
+
+{% block topbar_actions %}
+  <a href="{{ url_for('billing.pos') }}" class="btn btn-secondary">+ New Bill</a>
+  <button type="button" onclick="window.print()" class="btn btn-secondary">🖨 Print</button>
+  <a href="{{ url_for('billing.download_invoice_csv', sale_id=sale.sale_id) }}" class="btn btn-secondary">CSV</a>
+  <a href="{{ url_for('billing.download_invoice_pdf', sale_id=sale.sale_id) }}" class="btn btn-primary">Download PDF</a>
+{% endblock %}
+
+{% block content %}
+<div class="invoice-sheet">
+  <div class="invoice-header">
+    <div>
+      <div style="font-size:22px;font-weight:800;color:#14532d;letter-spacing:-0.02em;">GreenLeaf Grocers</div>
+      <div class="text-muted text-sm">42 Market Street, Green Valley, Bengaluru 560001</div>
+      <div class="text-soft text-sm">Phone: +91 80 4123 7890 · GSTIN: 29AABCG1234F1Z5</div>
+    </div>
+    <div style="text-align:right;">
+      <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.08em;color:#75877d;font-weight:700;">Tax Invoice</div>
+      <div class="font-mono" style="font-size:16px;font-weight:700;color:#0f291c;">{{ sale.invoice_no }}</div>
+      <div class="text-muted text-sm">{{ sale.sale_date }} · {{ sale.sale_time }}</div>
+    </div>
+  </div>
+
+  <div class="flex justify-between mb-4" style="background:#f8faf8;border:1px solid var(--border);border-radius:8px;padding:12px 16px;font-size:13px;">
+    <div><strong>Cashier:</strong> {{ sale.cashier_name or sale.username }}</div>
+    <div><strong>Payment Method:</strong> {{ sale.payment_method }}</div>
+    <div><strong>Total Units:</strong> {{ sale['items']|sum(attribute='quantity') }}</div>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Product</th>
+          <th>Category</th>
+          <th class="num">Unit Price</th>
+          <th class="num">Qty</th>
+          <th class="num">Amount</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in sale['items'] %}
+        <tr>
+          <td class="text-soft">{{ loop.index }}</td>
+          <td style="font-weight:600;">{{ item.product_name }}</td>
+          <td class="text-muted text-sm">{{ item.category }}</td>
+          <td class="num">{{ item.price|currency }}</td>
+          <td class="num">{{ item.quantity }} {{ item.unit }}</td>
+          <td class="num" style="font-weight:600;">{{ item.line_total|currency }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div style="max-width:300px;margin-left:auto;margin-top:18px;">
+    <div class="summary-row">
+      <span class="text-muted">Subtotal</span>
+      <span>{{ sale.subtotal|currency }}</span>
+    </div>
+    <div class="summary-row" style="margin-top:6px;">
+      <span class="text-muted">Discount ({{ sale.discount_percent }}%)</span>
+      <span style="color:#b91c1c;">-{{ sale.discount_amount|currency }}</span>
+    </div>
+    <div class="summary-row total" style="margin-top:10px;">
+      <span>Grand Total</span>
+      <span>{{ sale.total_amount|currency }}</span>
+    </div>
+  </div>
+
+  <div style="margin-top:28px;padding-top:14px;border-top:1px dashed var(--border-strong);text-align:center;" class="text-soft text-sm">
+    Thank you for shopping at GreenLeaf Grocers! Freshness guaranteed every day.
+  </div>
+</div>
+{% endblock %}

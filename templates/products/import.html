@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Import Products CSV · {{ store_name }}{% endblock %}
+{% block page_title %}Import Products from CSV{% endblock %}
+{% block page_subtitle %}Bulk add or update inventory items by matching SKU / barcode{% endblock %}
+
+{% block topbar_actions %}
+  <a href="{{ url_for('products.download_import_template') }}" class="btn btn-secondary">⬇ Download Sample CSV</a>
+  <a href="{{ url_for('products.list_products') }}" class="btn btn-secondary">← Back to Products</a>
+{% endblock %}
+
+{% block content %}
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Upload CSV File</h2>
+    </div>
+    <form method="post" enctype="multipart/form-data" class="flex" style="flex-direction:column;gap:14px;">
+      <div class="form-group">
+        <label for="csv_file">Select UTF-8 `.csv` file</label>
+        <input id="csv_file" name="csv_file" type="file" accept=".csv" required />
+      </div>
+      <button type="submit" class="btn btn-primary">Upload &amp; Import</button>
+    </form>
+
+    {% if summary %}
+      <div class="mt-4" style="border-top:1px solid var(--border);padding-top:14px;">
+        <h3 style="margin:0 0 8px;font-size:14.5px;">Import Summary</h3>
+        <div class="flex gap-2 mb-3">
+          <span class="badge badge-green">Inserted: {{ summary.inserted }}</span>
+          <span class="badge badge-blue">Updated: {{ summary.updated }}</span>
+          <span class="badge {% if summary.errors %}badge-red{% else %}badge-gray{% endif %}">Skipped/Errors: {{ summary.errors|length }}</span>
+        </div>
+        {% if summary.errors %}
+          <div class="alert alert-danger" style="flex-direction:column;align-items:flex-start;">
+            <strong style="margin-bottom:6px;">Row Validation Errors:</strong>
+            <ul style="margin:0;padding-left:18px;">
+              {% for err in summary.errors %}
+                <li>{{ err }}</li>
+              {% endfor %}
+            </ul>
+          </div>
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Expected CSV Format</h2>
+    </div>
+    <p class="text-muted text-sm" style="margin-top:0;">
+      Required columns: <code>name</code>, <code>category</code>, <code>unit_price</code>, <code>stock_qty</code>.<br />
+      Optional columns: <code>sku</code>, <code>cost_price</code>, <code>reorder_level</code>, <code>unit</code>, <code>expiry_date</code> (<code>YYYY-MM-DD</code>), <code>supplier</code>.
+    </p>
+    <p class="text-muted text-sm">
+      If a row's <code>sku</code> matches an existing product, that product is updated in place. New supplier names are created automatically.
+    </p>
+    <pre class="font-mono text-sm" style="background:#f8faf8;border:1px solid var(--border);border-radius:8px;padding:12px;overflow-x:auto;">sku,name,category,unit_price,stock_qty,reorder_level,unit,expiry_date,supplier
+GL-901,Organic Alphonso Mangoes,Fruits &amp; Vegetables,240.00,35,10,kg,2027-01-12,FreshFarm Produce
+GL-902,Almond Milk Unsweetened 1L,Beverages,210.00,20,8,pack,2027-06-30,GreenSip Beverages</pre>
+  </div>
+</div>
+{% endblock %}

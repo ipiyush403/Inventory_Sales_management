@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Suppliers · {{ store_name }}{% endblock %}
+{% block page_title %}Suppliers{% endblock %}
+{% block page_subtitle %}Manage vendor contacts linked to inventory items{% endblock %}
+
+{% block content %}
+<div class="grid-2-1">
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Supplier Directory ({{ suppliers|length }})</h2>
+    </div>
+    <div class="table-wrap">
+      {% if suppliers %}
+      <table>
+        <thead>
+          <tr>
+            <th>Supplier</th>
+            <th>Phone</th>
+            <th>Email</th>
+            <th class="num">Products</th>
+            <th class="num">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in suppliers %}
+          <tr>
+            <td>
+              <div style="font-weight:600;">{{ s.name }}</div>
+              {% if s.address %}<div class="text-soft text-sm">{{ s.address }}</div>{% endif %}
+            </td>
+            <td class="font-mono text-sm">{{ s.phone }}</td>
+            <td class="text-sm text-muted">{{ s.email or '—' }}</td>
+            <td class="num"><span class="badge badge-gray">{{ s.product_count }}</span></td>
+            <td class="num">
+              <form method="post" onsubmit="return confirm('Remove supplier {{ s.name }}? Linked products will become unassigned.');" style="display:inline;">
+                <input type="hidden" name="action" value="delete" />
+                <input type="hidden" name="supplier_id" value="{{ s.supplier_id }}" />
+                <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+        <div class="empty-state">No suppliers added yet.</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Add Supplier</h2>
+    </div>
+    <form method="post" class="flex" style="flex-direction:column;gap:12px;">
+      <input type="hidden" name="action" value="create" />
+      <div class="form-group">
+        <label for="name">Supplier Name *</label>
+        <input id="name" name="name" type="text" placeholder="e.g. Valley Dairy Co." required />
+      </div>
+      <div class="form-group">
+        <label for="phone">Phone *</label>
+        <input id="phone" name="phone" type="text" placeholder="+91 98765 43210" required />
+      </div>
+      <div class="form-group">
+        <label for="email">Email</label>
+        <input id="email" name="email" type="email" placeholder="orders@valleydairy.example" />
+      </div>
+      <div class="form-group">
+        <label for="address">Address</label>
+        <textarea id="address" name="address" rows="2" placeholder="City / Industrial area"></textarea>
+      </div>
+      <button type="submit" class="btn btn-primary mt-2">Save Supplier</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}{{ store_name }}{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  {% block head_extra %}{% endblock %}
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">G</div>
+        <div>
+          <div class="brand-title">GreenLeaf Grocers</div>
+          <div class="brand-sub">Inventory &amp; Sales Suite</div>
+        </div>
+      </div>
+
+      {% if current_role == 'admin' %}
+        <div class="nav-section-label">Overview</div>
+        <a href="{{ url_for('dashboard.index') }}"
+           class="nav-link {% if request.endpoint == 'dashboard.index' %}active{% endif %}">
+          <span class="nav-link-inner">📊 Dashboard</span>
+        </a>
+        <a href="{{ url_for('reports.index') }}"
+           class="nav-link {% if request.endpoint and request.endpoint.startswith('reports.') %}active{% endif %}">
+          <span class="nav-link-inner">📈 Analytics &amp; Reports</span>
+          {% if alert_total_count > 0 %}
+            <span class="nav-badge" title="{{ alert_low_count }} low stock, {{ alert_exp_count }} expiring">{{ alert_total_count }}</span>
+          {% endif %}
+        </a>
+
+        <div class="nav-section-label">Inventory</div>
+        <a href="{{ url_for('products.list_products') }}"
+           class="nav-link {% if request.endpoint in ('products.list_products','products.create_product','products.edit_product') %}active{% endif %}">
+          <span class="nav-link-inner">🛒 Products</span>
+        </a>
+        <a href="{{ url_for('products.import_products') }}"
+           class="nav-link {% if request.endpoint == 'products.import_products' %}active{% endif %}">
+          <span class="nav-link-inner">📥 Import CSV</span>
+        </a>
+        <a href="{{ url_for('products.suppliers') }}"
+           class="nav-link {% if request.endpoint == 'products.suppliers' %}active{% endif %}">
+          <span class="nav-link-inner">🚚 Suppliers</span>
+        </a>
+      {% endif %}
+
+      <div class="nav-section-label">Point of Sale</div>
+      <a href="{{ url_for('billing.pos') }}"
+         class="nav-link {% if request.endpoint == 'billing.pos' %}active{% endif %}">
+        <span class="nav-link-inner">🧾 New Bill (POS)</span>
+      </a>
+      <a href="{{ url_for('billing.history') }}"
+         class="nav-link {% if request.endpoint in ('billing.history','billing.view_invoice') %}active{% endif %}">
+        <span class="nav-link-inner">🗂 Sales History</span>
+      </a>
+
+      {% if current_role == 'admin' %}
+        <div class="nav-section-label">Administration</div>
+        <a href="{{ url_for('auth.manage_users') }}"
+           class="nav-link {% if request.endpoint == 'auth.manage_users' %}active{% endif %}">
+          <span class="nav-link-inner">👥 Staff Accounts</span>
+        </a>
+      {% endif %}
+
+      <div class="sidebar-footer">
+        <div class="user-card">
+          <div>
+            <div class="user-name">{{ current_full_name or current_username }}</div>
+            <div class="user-role">{{ current_role }}</div>
+          </div>
+          <span class="badge {% if current_role == 'admin' %}badge-green{% else %}badge-blue{% endif %}">
+            {{ current_role|capitalize }}
+          </span>
+        </div>
+        <form method="post" action="{{ url_for('auth.logout') }}">
+          <button type="submit" class="btn btn-ghost btn-sm">Sign Out</button>
+        </form>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div>
+          <h1 class="page-title">{% block page_title %}{{ store_name }}{% endblock %}</h1>
+          <p class="page-subtitle">{% block page_subtitle %}{% endblock %}</p>
+        </div>
+        <div class="flex items-center gap-2 no-print">
+          {% block topbar_actions %}{% endblock %}
+        </div>
+      </header>
+
+      <main class="content">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            <div class="flash-stack">
+              {% for category, message in messages %}
+                <div class="alert alert-{{ category }}">{{ message }}</div>
+              {% endfor %}
+            </div>
+          {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

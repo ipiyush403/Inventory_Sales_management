@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}{% if is_edit %}Edit Product{% else %}Add Product{% endif %} · {{ store_name }}{% endblock %}
+{% block page_title %}{% if is_edit %}Edit Product{% else %}Add New Product{% endif %}{% endblock %}
+{% block page_subtitle %}Maintain accurate pricing, stock thresholds, barcodes, and expiry dates{% endblock %}
+
+{% block topbar_actions %}
+  <a href="{{ url_for('products.list_products') }}" class="btn btn-secondary">← Back to Products</a>
+{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width:860px;">
+  <form method="post" class="form-grid">
+    <div class="form-group full">
+      <label for="name">Product Name *</label>
+      <input id="name" name="name" type="text" value="{{ product.name or '' }}" placeholder="e.g. Organic Whole Milk 1L" required />
+    </div>
+
+    <div class="form-group">
+      <label for="sku">SKU / Barcode</label>
+      <input id="sku" name="sku" type="text" value="{{ product.sku or '' }}" placeholder="e.g. GL-101 or 8901234567890" />
+    </div>
+
+    <div class="form-group">
+      <label for="category">Category *</label>
+      <input id="category" name="category" list="category-options" value="{{ product.category or '' }}" placeholder="Select or type category" required />
+      <datalist id="category-options">
+        {% for c in categories %}
+          <option value="{{ c }}"></option>
+        {% endfor %}
+      </datalist>
+    </div>
+
+    <div class="form-group">
+      <label for="unit_price">Selling Price ({{ currency_symbol }}) *</label>
+      <input id="unit_price" name="unit_price" type="number" step="0.01" min="0.01" value="{{ product.unit_price if product.unit_price is defined and product.unit_price is not none else '' }}" required />
+    </div>
+
+    <div class="form-group">
+      <label for="cost_price">Cost Price ({{ currency_symbol }})</label>
+      <input id="cost_price" name="cost_price" type="number" step="0.01" min="0" value="{{ product.cost_price if product.cost_price is defined and product.cost_price is not none else '' }}" placeholder="Defaults to 75% of selling price" />
+    </div>
+
+    <div class="form-group">
+      <label for="stock_qty">Stock Quantity *</label>
+      <input id="stock_qty" name="stock_qty" type="number" min="0" step="1" value="{{ product.stock_qty if product.stock_qty is defined and product.stock_qty is not none else 0 }}" required />
+    </div>
+
+    <div class="form-group">
+      <label for="reorder_level">Reorder Alert Level *</label>
+      <input id="reorder_level" name="reorder_level" type="number" min="0" step="1" value="{{ product.reorder_level if product.reorder_level is defined and product.reorder_level is not none else 10 }}" required />
+    </div>
+
+    <div class="form-group">
+      <label for="unit">Unit</label>
+      <input id="unit" name="unit" type="text" value="{{ product.unit or 'pcs' }}" placeholder="kg, L, pack, pcs" />
+    </div>
+
+    <div class="form-group">
+      <label for="expiry_date">Expiry Date (optional)</label>
+      <input id="expiry_date" name="expiry_date" type="date" value="{{ product.expiry_date or '' }}" />
+    </div>
+
+    <div class="form-group full">
+      <label for="supplier_id">Supplier</label>
+      <select id="supplier_id" name="supplier_id">
+        <option value="">— Unassigned —</option>
+        {% for s in suppliers %}
+          <option value="{{ s.supplier_id }}" {% if product.supplier_id|string == s.supplier_id|string %}selected{% endif %}>
+            {{ s.name }} ({{ s.phone }})
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-group full flex" style="flex-direction:row;justify-content:flex-end;gap:10px;margin-top:8px;">
+      <a href="{{ url_for('products.list_products') }}" class="btn btn-secondary">Cancel</a>
+      <button type="submit" class="btn btn-primary">{% if is_edit %}Save Changes{% else %}Add Product{% endif %}</button>
+    </div>
+  </form>
+</div>
+{% endblock %}
