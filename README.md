@@ -26,6 +26,16 @@ A full-stack **Flask + SQLite + pandas + Plotly** web application for managing p
 
 ---
 
+## Screenshots
+
+### Store Dashboard
+![GreenLeaf Grocers Store Dashboard](docs/screenshots/dashboard.png)
+
+### Analytics & Reports
+![GreenLeaf Grocers Analytics & Reports](docs/screenshots/reports.png)
+
+---
+
 ## Project Structure
 
 ```text
@@ -108,6 +118,8 @@ Tests automatically spin up an isolated temporary SQLite database and never modi
 ```bash
 pytest
 ```
+
+Latest saved test report (**21 passed**): [docs/TEST_REPORT.txt](docs/TEST_REPORT.txt)
 
 ---
 
