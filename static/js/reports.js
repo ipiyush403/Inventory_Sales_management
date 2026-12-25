@@ -6,15 +6,17 @@
   const currency = window.APP_CURRENCY || "₹";
   let currentMode = "revenue"; // 'revenue' | 'quantity'
 
-  const baseLayout = {
-    margin: { t: 16, r: 18, b: 44, l: 58 },
-    paper_bgcolor: "rgba(0,0,0,0)",
-    plot_bgcolor: "rgba(0,0,0,0)",
-    font: { family: "Inter, Segoe UI, system-ui, sans-serif", size: 12, color: "#334155" },
-    xaxis: { gridcolor: "#edf2ef", linecolor: "#dce5df" },
-    yaxis: { gridcolor: "#edf2ef", linecolor: "#dce5df" },
-    hoverlabel: { bgcolor: "#0f291c", font: { color: "#fff", size: 12 } },
-  };
+  function makeBaseLayout() {
+    return {
+      margin: { t: 16, r: 18, b: 44, l: 58 },
+      paper_bgcolor: "rgba(0,0,0,0)",
+      plot_bgcolor: "rgba(0,0,0,0)",
+      font: { family: "Inter, Segoe UI, system-ui, sans-serif", size: 12, color: "#334155" },
+      xaxis: { gridcolor: "#edf2ef", linecolor: "#dce5df" },
+      yaxis: { gridcolor: "#edf2ef", linecolor: "#dce5df" },
+      hoverlabel: { bgcolor: "#0f291c", font: { color: "#fff", size: 12 } },
+    };
+  }
   const config = { responsive: true, displayModeBar: false };
 
   function renderDaily(elId) {
@@ -59,19 +61,12 @@
           : "Forecast %{x}<br><b>%{y:,} units</b><extra></extra>",
       });
     }
-    Plotly.newPlot(
-      el,
-      traces,
-      {
-        ...baseLayout,
-        legend: { orientation: "h", y: 1.12, x: 0 },
-        yaxis: {
-          ...baseLayout.yaxis,
-          title: isRev ? `Revenue (${currency})` : "Units Sold",
-        },
-      },
-      config
-    );
+    const layout = makeBaseLayout();
+    layout.legend = { orientation: "h", y: 1.12, x: 0 };
+    layout.xaxis.type = "date";
+    layout.yaxis.type = "linear";
+    layout.yaxis.title = isRev ? `Revenue (${currency})` : "Units Sold";
+    Plotly.newPlot(el, traces, layout, config);
   }
 
   function renderMonthly(elId) {
@@ -82,6 +77,10 @@
       return;
     }
     const isRev = currentMode === "revenue";
+    const layout = makeBaseLayout();
+    layout.xaxis.type = "category";
+    layout.yaxis.type = "linear";
+    layout.yaxis.title = isRev ? `Revenue (${currency})` : "Units Sold";
     Plotly.newPlot(
       el,
       [
@@ -95,14 +94,7 @@
             : "%{x}<br><b>%{y:,} units</b><extra></extra>",
         },
       ],
-      {
-        ...baseLayout,
-        xaxis: { ...baseLayout.xaxis, type: "category" },
-        yaxis: {
-          ...baseLayout.yaxis,
-          title: isRev ? `Revenue (${currency})` : "Units Sold",
-        },
-      },
+      layout,
       config
     );
   }
@@ -116,6 +108,12 @@
       el.innerHTML = '<div class="empty-state">No product sales yet.</div>';
       return;
     }
+    const layout = makeBaseLayout();
+    layout.margin = { t: 10, r: 24, b: 44, l: 155 };
+    layout.xaxis.type = "linear";
+    layout.xaxis.title = isRev ? `Revenue (${currency})` : "Quantity Sold";
+    layout.yaxis.type = "category";
+    layout.yaxis.automargin = true;
     Plotly.newPlot(
       el,
       [
@@ -130,15 +128,7 @@
             : "%{y}<br><b>%{x:,} units</b><extra></extra>",
         },
       ],
-      {
-        ...baseLayout,
-        margin: { t: 10, r: 24, b: 38, l: 155 },
-        xaxis: {
-          ...baseLayout.xaxis,
-          title: isRev ? `Revenue (${currency})` : "Quantity Sold",
-        },
-        yaxis: { ...baseLayout.yaxis, automargin: true },
-      },
+      layout,
       config
     );
   }
