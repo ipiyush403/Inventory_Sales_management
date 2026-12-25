@@ -1,0 +1,6 @@
+sku,name,category,unit_price,cost_price,stock_qty,reorder_level,unit,expiry_date,supplier
+GL-901,Organic Alphonso Mangoes,Fruits & Vegetables,240.00,175.00,35,10,kg,2027-01-12,FreshFarm Produce
+GL-902,Almond Milk Unsweetened 1L,Beverages,210.00,150.00,20,8,pack,2027-06-30,GreenSip Beverages
+GL-903,Foxtail Millet 1kg,Grains & Pulses,135.00,98.00,28,10,pack,2027-09-15,Harvest Grains Ltd.
+GL-904,Raw Forest Honey 500g,Spices & Oils,390.00,290.00,14,6,jar,2028-01-20,SpiceRoot Naturals
+GL-905,Coconut Oil Virgin 500ml,Spices & Oils,310.00,225.00,18,6,bottle,2027-11-30,SpiceRoot Naturals
