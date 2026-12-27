@@ -27,6 +27,12 @@ def create_app(config_object: Type[Config] | Config = Config) -> Flask:
     # Register blueprints
     register_blueprints(app)
 
+    # Lightweight healthcheck endpoint for container/cloud orchestration
+    @app.get("/health")
+    def health():
+        database.get_db().execute("SELECT 1").fetchone()
+        return {"status": "ok"}, 200
+
     # Jinja template filters
     @app.template_filter("currency")
     def format_currency(value: float | int | None) -> str:
